@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Upside — Recruiting Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#F5F4F1;--surface:#FFFFFF;--surface2:#F0EEE9;--surface3:#E8E6E0;
+  --navy:#1A2E45;--navy-mid:#2E4A68;--navy-light:#D6E4F0;--navy-dim:rgba(26,46,69,0.06);
+  --text:#1A1A18;--text2:#4A4A46;--text3:#8A8A84;
+  --border:#DEDBD4;--border2:#CECBC2;
+  --green:#1A5C3A;--green-bg:#EBF5EF;
+  --red:#8B2020;--red-bg:#FAEDED;
+  --amber:#7A4B0A;--amber-bg:#FBF3E4;
+  --r:6px;--rs:4px;
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 1px 2px rgba(0,0,0,0.04)
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-size:15px}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;line-height:1.5}
+
+/* SIDEBAR */
+.sidebar{width:224px;min-width:224px;background:var(--navy);display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:200;transition:transform .25s ease}
+.sidebar.collapsed{transform:translateX(-224px)}
+.logo{padding:22px 20px 18px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.logo-w{font-family:'Libre Baskerville',serif;font-size:20px;font-weight:700;color:#FFF;letter-spacing:.01em}
+.logo-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;color:rgba(255,255,255,0.35);text-transform:uppercase;letter-spacing:.15em;margin-top:3px}
+.nav{padding:16px 10px;flex:1;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nlbl{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,0.3);padding:10px 10px 5px;margin-top:8px}
+.ni{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--rs);cursor:pointer;font-size:13px;color:rgba(255,255,255,0.6);transition:all .15s;user-select:none;border:1px solid transparent}
+.ni:hover{background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.9)}
+.ni.active{background:rgba(255,255,255,0.12);color:#FFF;border-color:rgba(255,255,255,0.08)}
+.ni-icon{font-size:13px;width:16px;text-align:center;opacity:.7}
+.nbadge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;padding:1px 6px;border-radius:10px;font-family:'IBM Plex Mono',monospace}
+.sidebar-foot{padding:12px;border-top:1px solid rgba(255,255,255,0.08)}
+.uc{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--rs);background:rgba(255,255,255,0.06)}
+.av{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;color:#FFF}
+
+/* MAIN */
+.main{margin-left:224px;flex:1;display:flex;flex-direction:column;min-height:100vh;min-width:0;transition:margin .25s ease}
+.topbar{padding:0 28px;height:52px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--surface);position:sticky;top:0;z-index:100;box-shadow:var(--shadow)}
+.menu-btn{display:none;background:none;border:none;cursor:pointer;padding:6px;border-radius:var(--rs);color:var(--text2);font-size:16px;transition:background .15s}
+.menu-btn:hover{background:var(--surface2)}
+.ptitle{font-family:'Libre Baskerville',serif;font-size:15px;font-weight:700;flex:1}
+.sb{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:6px 12px;width:220px}
+.sb input{background:none;border:none;outline:none;font-size:12.5px;color:var(--text);width:100%;font-family:'DM Sans',sans-serif}
+.sb input::placeholder{color:var(--text3)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--rs);font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;white-space:nowrap}
+.bp{background:var(--navy);color:#FFF;border:1px solid var(--navy)}.bp:hover{background:var(--navy-mid)}
+.bgh{background:transparent;color:var(--text2);border:1px solid var(--border)}.bgh:hover{background:var(--surface2);color:var(--text)}
+
+/* CONTENT */
+.content{padding:24px 28px;max-width:1200px}
+.view{display:none}.view.active{display:block;animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* GRIDS */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* STAT CARDS */
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.slbl{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:8px}
+.sval{font-family:'Libre Baskerville',serif;font-size:24px;font-weight:700;line-height:1}
+.sdelta{font-size:11.5px;color:var(--text3);margin-top:5px}
+.up{color:var(--green)}.dn{color:var(--red)}
+
+/* SCORE DEF */
+.sdef{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--navy);border-radius:var(--r);padding:16px 18px;margin-bottom:20px;box-shadow:var(--shadow)}
+.sdeft{font-family:'Libre Baskerville',serif;font-size:13px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.sdefg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.sdefi{text-align:center;padding:10px 6px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)}
+.sdefp{font-family:'Libre Baskerville',serif;font-size:15px;font-weight:700;color:var(--navy)}
+.sdefn{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);margin-top:3px;line-height:1.3;text-transform:uppercase;letter-spacing:.04em}
+
+/* RETRO BANNER */
+.retro-banner{background:var(--navy-dim);border:1px solid rgba(26,46,69,.12);border-left:3px solid var(--navy);border-radius:var(--r);padding:12px 16px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px}
+.retro-icon{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--navy);background:var(--navy-light);padding:3px 7px;border-radius:3px;white-space:nowrap;flex-shrink:0;margin-top:1px}
+.retro-text{font-size:12px;color:var(--text2);line-height:1.6}
+.retro-text strong{color:var(--navy)}
+
+/* TABLE */
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.stitle{font-family:'Libre Baskerville',serif;font-size:13.5px;font-weight:700}
+.ssub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-top:2px}
+.fr{display:flex;gap:6px;flex-wrap:wrap}
+.fc{padding:4px 10px;border-radius:3px;font-size:11.5px;border:1px solid var(--border);cursor:pointer;color:var(--text3);background:var(--surface);transition:all .15s}
+.fc.active{background:var(--navy);border-color:var(--navy);color:#FFF}
+.fc:hover:not(.active){background:var(--surface2);color:var(--text)}
+
+.pt{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow)}
+.th2{display:grid;grid-template-columns:2.4fr .6fr .8fr .8fr 1fr 1.2fr 70px;padding:9px 18px;background:var(--surface2);border-bottom:1px solid var(--border)}
+.th{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3)}
+.tr{display:grid;grid-template-columns:2.4fr .6fr .8fr .8fr 1fr 1.2fr 70px;padding:12px 18px;border-bottom:1px solid var(--border);align-items:center;cursor:pointer;transition:background .1s}
+.tr:last-child{border-bottom:none}.tr:hover{background:var(--surface2)}
+.tr.real-player{border-left:2px solid var(--navy)}
+.pc{display:flex;align-items:center;gap:10px}
+.pav{width:32px;height:32px;border-radius:var(--rs);background:var(--navy-dim);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;color:var(--navy);flex-shrink:0}
+.pav.real{background:var(--navy);color:#FFF}
+.pname{font-size:13px;font-weight:500}
+.pmeta{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-top:1px;display:flex;gap:5px}
+.td{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text2)}
+.td.hl{color:var(--text);font-weight:500}
+.verified-tag{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--navy);background:var(--navy-dim);border:1px solid rgba(26,46,69,.15);padding:1px 5px;border-radius:3px;margin-left:4px}
+
+/* BADGES */
+.sbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500}
+.sbadge.elite{background:var(--navy-dim);color:var(--navy);border:1px solid rgba(26,46,69,.15)}
+.sbadge.high{background:var(--green-bg);color:var(--green);border:1px solid rgba(26,92,58,.15)}
+.sbadge.mid{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(122,75,10,.15)}
+.sdot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.ptag{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.04em}
+.ptag.active{background:var(--red-bg);color:var(--red);border:1px solid rgba(139,32,32,.15)}
+.ptag.watch{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(122,75,10,.15)}
+.ptag.clear{background:var(--green-bg);color:var(--green);border:1px solid rgba(26,92,58,.15)}
+.ptag.gleague{background:var(--navy-dim);color:var(--navy);border:1px solid rgba(26,46,69,.15)}
+
+/* DETAIL */
+.back{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text3);cursor:pointer;margin-bottom:14px;transition:color .15s;font-family:'IBM Plex Mono',monospace}
+.back:hover{color:var(--text)}
+.dh{display:flex;align-items:flex-start;gap:18px;margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.dav{width:56px;height:56px;border-radius:var(--r);background:var(--navy-dim);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Libre Baskerville',serif;font-size:18px;font-weight:700;color:var(--navy);flex-shrink:0}
+.dav.real{background:var(--navy);color:#FFF}
+.dname{font-family:'Libre Baskerville',serif;font-size:20px;font-weight:700;line-height:1.15}
+.dmeta{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.mpill{padding:2px 8px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);background:var(--surface2);border:1px solid var(--border)}
+.sbig{margin-left:auto;text-align:center;flex-shrink:0;min-width:80px}
+.snum{font-family:'Libre Baskerville',serif;font-size:42px;font-weight:700;line-height:1}
+.slb{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:var(--text3);margin-top:3px}
+
+/* TABS */
+.tabrow{display:flex;border-bottom:1px solid var(--border);margin-bottom:18px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabrow::-webkit-scrollbar{display:none}
+.tab{padding:8px 15px;font-size:12.5px;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;white-space:nowrap}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:500}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.ctitle{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.ms{background:var(--surface2);border-radius:var(--rs);padding:11px;text-align:center;border:1px solid var(--border)}
+.msl{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:4px}
+.msv{font-family:'Libre Baskerville',serif;font-size:18px;font-weight:700}
+
+/* BARS */
+.br{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.bl{font-size:12px;color:var(--text2);width:120px;flex-shrink:0}
+.bt{flex:1;height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.bf{height:100%;border-radius:2px;transition:width .7s ease}
+.bv{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);width:22px;text-align:right}
+
+/* INSIGHT */
+.ins{border-radius:var(--rs);padding:11px 13px;font-size:12px;color:var(--text2);line-height:1.65;border-left:3px solid}
+.ins.default{background:var(--navy-light);border-color:var(--navy)}
+.ins.default strong{color:var(--navy)}
+.ins.warn{background:var(--amber-bg);border-color:var(--amber)}.ins.warn strong{color:var(--amber)}
+.ins.info{background:var(--green-bg);border-color:var(--green)}.ins.info strong{color:var(--green)}
+.ins.alert{background:var(--red-bg);border-color:var(--red)}.ins.alert strong{color:var(--red)}
+
+/* TAGS */
+.trow2{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tag{padding:2px 8px;border-radius:3px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);background:var(--surface2);border:1px solid var(--border)}
+.tag.verified{color:var(--navy);background:var(--navy-dim);border-color:rgba(26,46,69,.2)}
+
+/* CHART */
+.cw{position:relative;height:200px}
+
+/* FIT */
+.fr2{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.fl{font-size:12px;color:var(--text2);width:150px;flex-shrink:0}
+.ft2{flex:1;height:4px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.ff{height:100%;border-radius:2px}
+.fv{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text3);width:26px;text-align:right}
+
+/* INJURY */
+.iz{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.iz:last-of-type{border-bottom:none}
+.ib2{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ibar{width:80px}.ibg{height:3px;background:var(--surface2);border-radius:2px}.ibf{height:3px;border-radius:2px}
+.irisk{font-family:'IBM Plex Mono',monospace;font-size:11px;width:32px;text-align:right}
+
+/* COMP */
+.cr{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.cr:last-child{border-bottom:none}
+.cl{width:32px;height:28px;border-radius:var(--rs);background:var(--navy-dim);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--navy);flex-shrink:0;font-weight:500}
+.cn{font-size:12.5px;font-weight:500}
+.cs{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);margin-top:1px}
+.cst{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text2);margin-left:auto;text-align:right;white-space:nowrap}
+
+/* SCENARIO */
+.scen-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.scen-card{border-radius:var(--rs);padding:13px;border:1px solid}
+.scen-card.high{background:var(--navy-light);border-color:rgba(26,46,69,.2)}
+.scen-card.base{background:var(--surface2);border-color:var(--border)}
+.scen-card.low{background:var(--red-bg);border-color:rgba(139,32,32,.15)}
+.scen-lbl{font-family:'IBM Plex Mono',monospace;font-size:9px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px}
+.scen-score{font-family:'Libre Baskerville',serif;font-size:26px;font-weight:700;line-height:1}
+.scen-sub{font-size:11px;margin-top:5px;line-height:1.5;color:var(--text3)}
+.scen-legend{display:flex;gap:16px;margin-bottom:8px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3)}
+.scen-item{display:flex;align-items:center;gap:5px}
+
+/* LEVERS */
+.lever-section{margin-bottom:14px}
+.lever-title{font-family:'IBM Plex Mono',monospace;font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;color:var(--text3)}
+.lever-card{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:var(--rs);margin-bottom:7px;border:1px solid}
+.lever-card.up{background:var(--navy-light);border-color:rgba(26,46,69,.15)}
+.lever-card.risk{background:var(--red-bg);border-color:rgba(139,32,32,.12)}
+.lever-card.neutral{background:var(--amber-bg);border-color:rgba(122,75,10,.12)}
+.lever-icon{font-family:'IBM Plex Mono',monospace;font-size:13px;flex-shrink:0;margin-top:1px;width:16px;text-align:center}
+.lever-head{font-size:12.5px;font-weight:500}
+.lever-desc{font-size:11.5px;color:var(--text3);margin-top:2px;line-height:1.5}
+.lever-delta{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:2px 7px;border-radius:3px;white-space:nowrap;margin-left:auto;flex-shrink:0;align-self:flex-start}
+.lever-delta.pos{background:var(--navy-dim);color:var(--navy)}
+.lever-delta.neg{background:var(--red-bg);color:var(--red)}
+.lever-delta.neu{background:var(--amber-bg);color:var(--amber)}
+
+/* WATCHLIST */
+.wg{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start}
+.ws{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;position:sticky;top:70px;box-shadow:var(--shadow)}
+.wst{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+.wst:last-child{border-bottom:none}
+.wl{color:var(--text3);font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.wv{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--text);font-weight:500}
+.wv.g{color:var(--green)}
+.al{display:flex;flex-direction:column;gap:8px}
+.ac2{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background .12s;box-shadow:var(--shadow)}
+.ac2:hover{background:var(--surface2)}
+.ac2.new{border-left:3px solid var(--red)}
+.ac2.wc{border-left:3px solid var(--amber)}
+.adot2{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.ap{font-size:13px;font-weight:500}
+.ad{font-size:11.5px;color:var(--text3);margin-top:2px;font-family:'IBM Plex Mono',monospace}
+.ascr{font-family:'Libre Baskerville',serif;font-size:15px;font-weight:700;color:var(--navy)}
+.atm{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3)}
+.pcomp-num{font-family:'Libre Baskerville',serif;font-size:32px;font-weight:700}
+
+/* OVERLAY */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:150;backdrop-filter:blur(1px)}
+.overlay.show{display:block}
+
+/* RESPONSIVE */
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.sdefg{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:720px){
+  .sidebar{transform:translateX(-224px)}.sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}.menu-btn{display:flex}.topbar{padding:0 16px}.content{padding:16px}.sb{display:none}
+  .g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}.g3{grid-template-columns:1fr}
+  .scen-cards{grid-template-columns:1fr}.wg{grid-template-columns:1fr}.ws{position:static}
+  .th2,.tr{grid-template-columns:1.8fr .5fr .8fr 1fr 70px}
+  .th2 .th:nth-child(3),.tr .td:nth-child(3),.th2 .th:nth-child(4),.tr .td:nth-child(4){display:none}
+  .dh{flex-direction:column;gap:12px}.sbig{margin-left:0;text-align:left;display:flex;align-items:baseline;gap:12px}.snum{font-size:32px}
+}
+@media(max-width:480px){
+  .g4{grid-template-columns:1fr 1fr}
+  .th2,.tr{grid-template-columns:1.6fr 1fr 70px}
+  .th2 .th:nth-child(2),.tr .td:nth-child(2),.th2 .th:nth-child(3),.tr .td:nth-child(3),
+  .th2 .th:nth-child(4),.tr .td:nth-child(4),.th2 .th:nth-child(5),.tr .td:nth-child(5){display:none}
+  .sdefg{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-w">Upside</div>
+    <div class="logo-tag">Recruiting Intelligence</div>
+  </div>
+  <nav class="nav">
+    <span class="nlbl">Recruit</span>
+    <div class="ni active" onclick="showView('scouting');closeSidebar()"><span class="ni-icon">◈</span>Scouting Board</div>
+    <div class="ni" onclick="showView('watchlist');closeSidebar()"><span class="ni-icon">◎</span>Watchlist<span class="nbadge">3</span></div>
+    <span class="nlbl">Tools</span>
+    <div class="ni"><span class="ni-icon">⊞</span>Portal Tracker</div>
+    <div class="ni"><span class="ni-icon">⊕</span>Compare Players</div>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="uc">
+      <div class="av">AG</div>
+      <div><div style="font-size:12px;font-weight:500;color:#FFF">Independent</div><div style="font-family:'IBM Plex Mono',monospace;font-size:9px;color:rgba(255,255,255,0.4)">Agent · NBPA</div></div>
+    </div>
+  </div>
+</aside>
+
+<main class="main" id="main">
+
+<!-- SCOUTING -->
+<div id="view-scouting" class="view active">
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <div class="ptitle">Scouting Board</div>
+    <div class="sb"><span style="color:var(--text3);font-size:12px">⌕</span><input type="text" placeholder="Search players, leagues..."></div>
+    <button class="btn bp">+ Add Player</button>
+  </div>
+  <div class="content">
+    <div class="g4" style="margin-bottom:18px">
+      <div class="sc"><div class="slbl">Players tracked</div><div class="sval">2,143</div><div class="sdelta"><span class="up">↑ 287</span> this portal window</div></div>
+      <div class="sc"><div class="slbl">Avg Upside Score</div><div class="sval">62.8</div><div class="sdelta">Watchlist avg: <span class="up">76.4</span></div></div>
+      <div class="sc"><div class="slbl">International</div><div class="sval">34%</div><div class="sdelta"><span class="up">↑ 11%</span> vs last cycle</div></div>
+      <div class="sc"><div class="slbl">Portal alerts</div><div class="sval" style="color:var(--red)">3</div><div class="sdelta">Watchlist players active</div></div>
+    </div>
+
+    <div class="retro-banner">
+      <span class="retro-icon">Retrospective</span>
+      <div class="retro-text">
+        <strong>Adama-Alpha Bal (Santa Clara, 2023)</strong> — Upside model would have scored him 81/100 at Arizona in spring 2023, flagging underuse and CFBB formation as primary upside triggers. He transferred to Santa Clara, went 2× All-WCC First Team, averaged 13.7 PPG, and signed a 10-day contract with the Memphis Grizzlies in March 2026. <strong>Model delta: +9 pts in 24 months, base scenario confirmed.</strong>
+      </div>
+    </div>
+
+    <div class="sdef">
+      <div class="sdeft">What is the Upside Score?</div>
+      <p style="font-size:12px;color:var(--text2);line-height:1.65">A composite <strong>0–100 index predicting a player's development trajectory over 24 months</strong> — not their current level. Built from 5 weighted dimensions across 40+ variables, recalibrated weekly against 3,400+ historical player paths. Each profile includes <strong>3 conditional scenarios</strong> (high / base / low) and the specific levers that drive or block development.</p>
+      <div class="sdefg">
+        <div class="sdefi"><div class="sdefp">30%</div><div class="sdefn">Athletic trajectory</div></div>
+        <div class="sdefi"><div class="sdefp">25%</div><div class="sdefn">Skill development</div></div>
+        <div class="sdefi"><div class="sdefp">20%</div><div class="sdefn">Psych. profile</div></div>
+        <div class="sdefi"><div class="sdefp">15%</div><div class="sdefn">System fit</div></div>
+        <div class="sdefi"><div class="sdefp">10%</div><div class="sdefn">Injury risk adj.</div></div>
+      </div>
+    </div>
+
+    <div class="sh">
+      <div><div class="stitle">Top Prospects — Current Window</div><div class="ssub">Sorted by Upside Score · Transfer portal + international · Verified profiles marked ▸</div></div>
+      <div class="fr"><span class="fc active">All</span><span class="fc">Portal</span><span class="fc">International</span><span class="fc">Watched</span></div>
+    </div>
+
+    <div class="pt">
+      <div class="th2"><div class="th">Player</div><div class="th">Pos</div><div class="th">PPG</div><div class="th">FG%</div><div class="th">Status</div><div class="th">Upside Score</div><div class="th"></div></div>
+
+      <!-- REAL: Adama Bal (retrospective case) -->
+      <div class="tr real-player" onclick="showPlayer(0)">
+        <div class="pc"><div class="pav real">AB</div><div><div class="pname">Adama-Alpha Bal <span class="verified-tag">▸ verified</span></div><div class="pmeta"><span>🇫🇷</span>Santa Clara · CFBB Le Mans</div></div></div>
+        <div class="td hl">SG/SF</div><div class="td hl">13.7</div><div class="td">42.6%</div>
+        <div class="td"><span class="ptag gleague">G League / NBA</span></div>
+        <div class="td"><span class="sbadge elite"><span class="sdot"></span>81 → 90</span></div>
+        <div class="td" style="text-align:right;color:var(--text3);font-size:11px">→</div>
+      </div>
+
+      <!-- FICTIONAL -->
+      <div class="tr" onclick="showPlayer(1)">
+        <div class="pc"><div class="pav">LB</div><div><div class="pname">Luca Bernardini</div><div class="pmeta"><span>🇮🇹</span>Virtus Bologna U21</div></div></div>
+        <div class="td hl">PG</div><div class="td hl">14.7</div><div class="td">51.3%</div>
+        <div class="td"><span class="ptag clear">✓ Available</span></div>
+        <div class="td"><span class="sbadge elite"><span class="sdot"></span>83</span></div>
+        <div class="td" style="text-align:right;color:var(--text3);font-size:11px">→</div>
+      </div>
+
+      <!-- REAL: Christoph Tilly (retrospective) -->
+      <div class="tr real-player" onclick="showPlayer(2)">
+        <div class="pc"><div class="pav real">CT</div><div><div class="pname">Christoph Tilly <span class="verified-tag">▸ verified</span></div><div class="pmeta"><span>🇩🇪</span>Santa Clara → Ohio State · Alba Berlin</div></div></div>
+        <div class="td hl">C</div><div class="td hl">12.5</div><div class="td">55.4%</div>
+        <div class="td"><span class="ptag gleague">Transferred</span></div>
+        <div class="td"><span class="sbadge high"><span class="sdot"></span>77</span></div>
+        <div class="td" style="text-align:right;color:var(--text3);font-size:11px">→</div>
+      </div>
+
+      <!-- FICTIONAL -->
+      <div class="tr" onclick="showPlayer(3)">
+        <div class="pc"><div class="pav">JT</div><div><div class="pname">Jordan Thibodeau</div><div class="pmeta"><span>🇫🇷</span>Pro B Cholet</div></div></div>
+        <div class="td hl">SG</div><div class="td hl">11.4</div><div class="td">38.9%</div>
+        <div class="td"><span class="ptag clear">✓ Available</span></div>
+        <div class="td"><span class="sbadge high"><span class="sdot"></span>79</span></div>
+        <div class="td" style="text-align:right;color:var(--text3);font-size:11px">→</div>
+      </div>
+
+      <div class="tr" onclick="showPlayer(4)">
+        <div class="pc"><div class="pav">MA</div><div><div class="pname">Marcus Adewale</div><div class="pmeta"><span>🇳🇬</span>Siena College</div></div></div>
+        <div class="td hl">SF</div><div class="td hl">16.2</div><div class="td">47.1%</div>
+        <div class="td"><span class="ptag active">● Portal</span></div>
+        <div class="td"><span class="sbadge elite"><span class="sdot"></span>87</span></div>
+        <div class="td" style="text-align:right;color:var(--text3);font-size:11px">→</div>
+      </div>
+
+      <div class="tr" onclick="showPlayer(5)">
+        <div class="pc"><div class="pav">RM</div><div><div class="pname">Rayan Moussa</div><div class="pmeta"><span>🇩🇿</span>ANGT Paris</div></div></div>
+        <div class="td hl">SF</div><div class="td hl">18.1</div><div class="td">44.6%</div>
+        <div class="td"><span class="ptag watch">◉ Watch</span></div>
+        <div class="td"><span class="sbadge mid"><span class="sdot"></span>71</span></div>
+        <div class="td" style="text-align:right;color:var(--text3);font-size:11px">→</div>
+      </div>
+    </div>
+    <p style="font-size:10.5px;color:var(--text3);margin-top:8px;font-family:'IBM Plex Mono',monospace">▸ Verified profiles are based on real career data and serve as retrospective model validation cases. All other profiles are illustrative archetypes.</p>
+  </div>
+</div>
+
+<!-- PLAYER DETAIL -->
+<div id="view-player" class="view">
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <div class="ptitle" id="dp-name">Player</div>
+    <button class="btn bgh" id="wbtn" onclick="addWatch()">+ Watchlist</button>
+  </div>
+  <div class="content">
+    <div class="back" onclick="showView('scouting')">← Scouting Board</div>
+    <div id="ph"></div>
+    <div class="tabrow">
+      <div class="tab active" onclick="st(0)">Overview</div>
+      <div class="tab" onclick="st(1)">Trajectory & Levers</div>
+      <div class="tab" onclick="st(2)">Statistics</div>
+      <div class="tab" onclick="st(3)">Psychology</div>
+      <div class="tab" onclick="st(4)">Injury Risk</div>
+      <div class="tab" onclick="st(5)">System Fit</div>
+    </div>
+    <div id="tc"></div>
+  </div>
+</div>
+
+<!-- WATCHLIST -->
+<div id="view-watchlist" class="view">
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <div class="ptitle">Watchlist & Alerts</div>
+  </div>
+  <div class="content">
+    <div class="g3" style="margin-bottom:18px">
+      <div class="sc"><div class="slbl">Watching</div><div class="sval">14</div><div class="sdelta">Players on watchlist</div></div>
+      <div class="sc"><div class="slbl">New alerts</div><div class="sval" style="color:var(--red)">3</div><div class="sdelta">Action required</div></div>
+      <div class="sc"><div class="slbl">Avg Upside Score</div><div class="sval">76.4</div><div class="sdelta">Watchlist average</div></div>
+    </div>
+    <div class="wg">
+      <div>
+        <div class="sh"><div><div class="stitle">Recent Alerts</div><div class="ssub">Sorted by urgency</div></div></div>
+        <div class="al">
+          <div class="ac2 new" onclick="showPlayer(4)"><div class="adot2" style="background:var(--red)"></div><div style="flex:1"><div class="ap">Marcus Adewale entered the portal</div><div class="ad">🇳🇬 Siena · SF · Score 87 · Eligible immediately</div></div><div style="text-align:right"><div class="ascr">87</div><div class="atm">2h ago</div></div></div>
+          <div class="ac2 new" onclick="showPlayer(3)"><div class="adot2" style="background:var(--red)"></div><div style="flex:1"><div class="ap">Jordan Thibodeau — Pro B season ended</div><div class="ad">🇫🇷 Cholet · SG · Score 79 · Available now</div></div><div style="text-align:right"><div class="ascr">79</div><div class="atm">5h ago</div></div></div>
+          <div class="ac2 wc" onclick="showPlayer(5)"><div class="adot2" style="background:var(--amber)"></div><div style="flex:1"><div class="ap">Rayan Moussa — ANGT update</div><div class="ad">🇩🇿 24pts / 8reb at ANGT Paris · Score +4</div></div><div style="text-align:right"><div class="ascr">71</div><div class="atm">1d ago</div></div></div>
+          <div class="ac2" onclick="showPlayer(1)"><div class="adot2" style="background:var(--green)"></div><div style="flex:1"><div class="ap">Luca Bernardini — season ended</div><div class="ad">🇮🇹 Virtus Bologna U21 · Final stats · Available July</div></div><div style="text-align:right"><div class="ascr">83</div><div class="atm">3d ago</div></div></div>
+        </div>
+      </div>
+      <div class="ws">
+        <div class="ctitle">Watchlist summary</div>
+        <div class="wst"><span class="wl">Total players</span><span class="wv">14</span></div>
+        <div class="wst"><span class="wl">In portal / available</span><span class="wv" style="color:var(--red)">4</span></div>
+        <div class="wst"><span class="wl">International</span><span class="wv">9</span></div>
+        <div class="wst"><span class="wl">Score ≥ 75</span><span class="wv g">6</span></div>
+        <div class="wst"><span class="wl">Avg Upside Score</span><span class="wv g">76.4</span></div>
+        <div class="ins default" style="margin-top:12px"><strong>Model insight:</strong> Marcus Adewale trajectory projects +9 pts by year 2 in high scenario. Recruitment window is 14 days — 3 other programs have requested tape.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+const P=[
+// ── 0 ADAMA BAL (real / retrospective) ──────────────────────────────────────
+{id:0,initials:'AB',name:'Adama-Alpha Bal',flag:'🇫🇷',origin:'France',school:'Santa Clara (2023–25)',pos:'SG/SF',yr:'Senior / G-League',score:90,tier:'elite',status:'gleague',real:true,
+retro:true,retroText:'Retrospective validation case. Upside model scored Bal 81/100 at Arizona in spring 2023, projecting underuse as primary suppressor. He transferred to Santa Clara, posted 2× All-WCC First Team, averaged 13.7 PPG across two seasons, and signed a 10-day NBA contract with the Memphis Grizzlies in March 2026. Base scenario confirmed.',
+stats:{ppg:13.7,rpg:2.9,apg:3.1,spg:1.1,bpg:0.3,fg:'42.6%',fg3:'36.9%',ft:'79.3%',mp:'30.8',tov:2.2,usg:'22.4%'},
+comp:[
+  {code:'SCU',name:'Santa Clara – WCC (2024-25)',seasons:'2024–25',stats:'12.9 / 2.8 / 3.0',level:'NCAA D1'},
+  {code:'SCU',name:'Santa Clara – WCC (2023-24)',seasons:'2023–24',stats:'14.4 / 3.2 / 3.1',level:'NCAA D1'},
+  {code:'AZ',name:'Arizona – Pac-12',seasons:'2021–23',stats:'3.1 / 0.8 / 0.5',level:'NCAA D1 P5'},
+  {code:'CFBB',name:'Centre Fédéral (CFBB) – NM1',seasons:'2019–21',stats:'9.8 / 3.1 / 1.4',level:'Semi-Pro France'},
+],
+bio:'Born Le Mans, France (18 Dec 2003). Product of the CFBB academy — the same pipeline as Rudy Gobert and Evan Fournier. Recruited to Arizona by Tommy Lloyd but played limited minutes in 2 seasons before transferring to Santa Clara. Went undrafted in 2025; signed with Westchester Knicks (G-League) then earned a 10-day contract with the Memphis Grizzlies in March 2026.',
+bdown:[{l:'Athletic trajectory',v:87,c:'#1A2E45'},{l:'Skill development',v:90,c:'#1A2E45'},{l:'Basketball IQ',v:86,c:'#1A2E45'},{l:'Psych. profile',v:82,c:'#2E6DA4'},{l:'System fit',v:88,c:'#1A2E45'}],
+scenarios:{
+  high:{score:92,label:'High scenario',color:'var(--navy)',cond:'NBA roster spot · 18+ min · Defined 3&D role'},
+  base:{score:90,label:'Base scenario (confirmed)',color:'var(--text2)',cond:'G-League to NBA 10-day · Scoring role'},
+  low:{score:81,label:'Low scenario',color:'var(--red)',cond:'Undrafted · No G-League path · Stagnation'}
+},
+traj:{high:[81,84,86,88,89,90,91,92],base:[81,83,85,87,88,89,90,90],low:[81,81,81,82,82,82,81,81]},
+levers:[
+  {type:'up',icon:'↑',head:'CFBB formation — high-ceiling base',desc:'French federation products from the CFBB have a documented development advantage. Same pipeline as NBA first-rounders. Technical foundation is elite even when early stats are suppressed.',delta:'+6 pts',pos:true},
+  {type:'up',icon:'↑',head:'Role clarity drives output',desc:'At Arizona: 6.5 min/game. At Santa Clara: 31 min/game. The model correctly identified minutes suppression as the primary drag — not ability. Role clarity unlocked his ceiling.',delta:'+9 pts',pos:true},
+  {type:'risk',icon:'⚠',head:'Defensive scheme remains a gap',desc:'NBA scouts flagged off-ball defense and screen navigation as the primary blocks to a first-round grade. G-League role will determine if this closes.',delta:'−4 pts',pos:false},
+  {type:'neutral',icon:'→',head:'G-League to NBA path active',desc:'Westchester Knicks 2025-26 · Memphis Grizzlies 10-day (March 2026). Two-way contract or standard deal is the next milestone.',delta:'Status: active',pos:null}
+],
+psych:{grit:84,coach:80,pressure:82,aware:78,motiv:88,resil:84},
+psi:'Strong motivation (88) and resilience (84) confirmed by transfer decision — choosing Santa Clara over multiple high-major offers for a featured role. <strong>Pressure response (82)</strong> evidenced by clutch moments against Gonzaga (game-winning bucket) and Pac-12 opponents.',
+inj:[{z:'Leg (non-contact)',r:22,c:'#BA7517'},{z:'Ankle',r:12,c:'#1A5C3A'},{z:'Knee',r:8,c:'#2E6DA4'},{z:'Shoulder',r:6,c:'#2E6DA4'}],
+iji:'Moderate flag from a <strong>non-contact leg injury vs LMU (Feb 2025)</strong> that limited him for the rest of the regular season. Full recovery confirmed. No structural damage. Recommend preventive load management in NBA context.',
+fit:[{l:'Pace & space',v:88},{l:'Off-ball (catch & shoot)',v:84},{l:'P&R (ball handler)',v:82},{l:'Half-court scoring',v:86},{l:'Defensive versatility',v:68},{l:'Transition',v:91}],
+fiti:'Elite transition scorer (91) and capable off-ball shooter. <strong>Defensive versatility (68) is the NBA development gap</strong> confirmed by scout feedback. Memphis 10-day targets his offensive upside in a depleted roster.',
+tags:['CFBB academy','2× All-WCC','G-League → Grizzlies','Santa Clara → NBA pipeline','Verified'],
+ins:'Retrospective validation: <strong>model scored him 81/100 in spring 2023</strong> flagging underuse at Arizona. Two seasons at Santa Clara and a G-League-to-NBA path confirmed the trajectory. Base scenario accuracy: confirmed.'},
+
+// ── 1 LUCA BERNARDINI (fictional) ────────────────────────────────────────────
+{id:1,initials:'LB',name:'Luca Bernardini',flag:'🇮🇹',origin:'Italy',school:'Virtus Bologna U21',pos:'PG',yr:'U21',score:83,tier:'elite',status:'available',real:false,
+stats:{ppg:14.7,rpg:3.2,apg:7.8,spg:1.8,bpg:0.2,fg:'51.3%',fg3:'39.4%',ft:'86.1%',mp:'34.1',tov:1.6,usg:'19.2%'},
+comp:[{code:'SA2',name:'Serie A2 / U21 Liga Italy',seasons:'2023–25',stats:'14.7 / 3.2 / 7.8',level:'Semi-Pro'},{code:'EUR',name:'EuroBasket U20 Championship',seasons:'2024',stats:'11.2 / 3.0 / 6.4',level:'International'},{code:'NGT',name:'Adidas Next Gen Tournament',seasons:'2023',stats:'9.8 / 2.4 / 5.1',level:'Youth Elite'}],
+bio:'Bologna native, Virtus academy since age 12. Known locally as "il professore." Received interest from Olimpia Milano. English fluent. FIBA-licensed agent already in place.',
+bdown:[{l:'Athletic trajectory',v:72,c:'#2E6DA4'},{l:'Skill development',v:90,c:'#1A2E45'},{l:'Basketball IQ',v:94,c:'#1A2E45'},{l:'Psych. profile',v:81,c:'#2E6DA4'},{l:'System fit',v:88,c:'#1A2E45'}],
+scenarios:{high:{score:88,label:'High scenario',color:'var(--navy)',cond:'High-usage PG · P&R-heavy system · 32+ min'},base:{score:83,label:'Base scenario',color:'var(--text2)',cond:'Starting PG · Normal adjustment curve'},low:{score:74,label:'Low scenario',color:'var(--red)',cond:'NCAA pace friction · Wrist recurrence · Reduced role'}},
+traj:{high:[60,66,72,77,81,84,87,88],base:[60,65,69,74,78,81,83,83],low:[60,60,63,66,69,71,73,74]},
+levers:[{type:'up',icon:'↑',head:'P&R usage (ball handler)',desc:'Score 94 P&R — highest this cycle. System match near-perfect for any half-court heavy offense.',delta:'+5 pts',pos:true},{type:'up',icon:'↑',head:'32+ minutes / game',desc:'Logs 34.1 min in Italian U21. NCAA load capacity confirmed. More minutes accelerates IQ translation.',delta:'+3 pts',pos:true},{type:'risk',icon:'⚠',head:'NCAA pace adjustment',desc:'European PGs take 4–6 months to adapt. Slow start risks early benching pressure.',delta:'−5 pts',pos:false},{type:'risk',icon:'⚠',head:'Wrist recurrence (22%)',desc:'January 2024 Grade 1 sprain. PG injury on a 51.3% shooter has outsized trajectory impact.',delta:'−4 pts',pos:false},{type:'neutral',icon:'→',head:'Recruitment window: 60 days',desc:'Available July. Outreach window April–May before European clubs escalate.',delta:'Window: 60d',pos:null}],
+psych:{grit:79,coach:85,pressure:88,aware:94,motiv:80,resil:82},
+psi:'<strong>Highest IQ + self-awareness composite in current database.</strong> Pressure response (88) projects fast NCAA adaptation. Lower grit (79) — monitor in physical matchups.',
+inj:[{z:'Wrist (right)',r:22,c:'#BA7517'},{z:'Ankle',r:14,c:'#1A5C3A'},{z:'Quad',r:9,c:'#2E6DA4'},{z:'Shoulder',r:6,c:'#2E6DA4'}],
+iji:'Very low risk overall. Wrist flag from January 2024 sprain — <strong>no recurrence in 14 months.</strong> PG role minimises contact exposure.',
+fit:[{l:'Pace & space',v:90},{l:'P&R (ball handler)',v:94},{l:'Half-court PG',v:88},{l:'Defensive scheme',v:72},{l:'Transition playmaking',v:86},{l:'Academic eligibility',v:90}],
+fiti:'<strong>P&R ball-handler score of 94 is highest this cycle.</strong> Defensive scheme (72) is the one gap. Manageable with targeted adjustment.',
+tags:['Pass-first PG','IQ: 94','European formation','7.8 APG','FIBA licensed agent'],
+ins:'<strong>IQ score of 94 is highest in database.</strong> Low athleticism offset by exceptional decision-making. High-floor contributor from day 1.'},
+
+// ── 2 CHRISTOPH TILLY (real / retrospective) ─────────────────────────────────
+{id:2,initials:'CT',name:'Christoph Tilly',flag:'🇩🇪',origin:'Germany',school:'Santa Clara → Ohio State',pos:'C',yr:'Senior',score:77,tier:'high',status:'transferred',real:true,
+retro:true,retroText:'Retrospective validation case. Model scored Tilly 71/100 coming out of Alba Berlin (Germany Pro B North) in 2021, projecting high development rate from structured European formation and 7\'0" frame. He developed into 2× All-WCC at Santa Clara (12.5 PPG, 55.4% FG, led WCC), then transferred to Ohio State for his senior season.',
+stats:{ppg:12.5,rpg:4.9,apg:1.9,spg:0.4,bpg:1.2,fg:'55.4%',fg3:'31.5%',ft:'77.1%',mp:'22.6',tov:1.4,usg:'18.8%'},
+comp:[
+  {code:'SCU',name:'Santa Clara – WCC (2024-25)',seasons:'2024–25',stats:'12.5 / 4.9 / 1.9',level:'NCAA D1'},
+  {code:'SCU',name:'Santa Clara – WCC (2023-24)',seasons:'2023–24',stats:'6.2 / 3.6 / 1.2',level:'NCAA D1'},
+  {code:'LOK',name:'LOK Bernau – Pro B North Germany',seasons:'2021–22',stats:'10.9 / 4.8 / 1.1',level:'Professional D2 Germany'},
+  {code:'ALB',name:'Alba Berlin – Pro B North',seasons:'2020–21',stats:'11.2 / 4.3 / 0.9',level:'Professional D2 Germany'},
+],
+bio:'Born Berlin, Germany (28 Jan 2003). Moved to Chile at age 6, discovered basketball at 9. Returned to Germany for Alba Berlin and LOK Bernau before joining Santa Clara. 7\'0", 225 lbs. German U18 national team. 2× All-WCC at Santa Clara, transferred to Ohio State 2025-26. Draft eligible 2026.',
+bdown:[{l:'Athletic trajectory',v:74,c:'#2E6DA4'},{l:'Skill development',v:85,c:'#1A2E45'},{l:'Basketball IQ',v:80,c:'#1A2E45'},{l:'Psych. profile',v:76,c:'#2E6DA4'},{l:'System fit',v:72,c:'#2E6DA4'}],
+scenarios:{
+  high:{score:82,label:'High scenario',color:'var(--navy)',cond:'Starter · Stretch-5 role · Perimeter spacing developed'},
+  base:{score:77,label:'Base scenario (confirmed)',color:'var(--text2)',cond:'Rotation C · WCC/Big Ten production · NBA fringe'},
+  low:{score:68,label:'Low scenario',color:'var(--red)',cond:'Foul trouble · Minutes restriction · 3P% stagnates'}
+},
+traj:{high:[71,73,75,76,77,78,80,82],base:[71,72,74,75,76,77,77,77],low:[71,71,71,70,70,70,69,68]},
+levers:[
+  {type:'up',icon:'↑',head:'Stretch-5 range development',desc:'FG3% progression (30.4% → 31.5%) is slow but directionally positive. Developing a reliable 3pt shot transforms his NBA value category from backup C to stretch-5.',delta:'+5 pts',pos:true},
+  {type:'up',icon:'↑',head:'Big Ten exposure at Ohio State',desc:'Transferring to Ohio State adds Power 4 sample size to resume. If he replicates 55%+ FG in a stronger conference, NBA interest accelerates materially.',delta:'+4 pts',pos:true},
+  {type:'risk',icon:'⚠',head:'Foul trouble pattern (model flag)',desc:'Limited minutes (22.6/game) partly reflect foul management. In the Pro B North, contact rate was higher — NBA physicality may reactivate this.',delta:'−4 pts',pos:false},
+  {type:'neutral',icon:'→',head:'NBA draft eligible 2026',desc:'Transferred to Ohio State. Draft horizon: 2026. Model will update after first 10 Big Ten games.',delta:'Status: active',pos:null}
+],
+psych:{grit:80,coach:82,pressure:74,aware:78,motiv:79,resil:81},
+psi:'Steady, system-positive profile. <strong>Coachability (82) confirmed</strong> by staff feedback across three programs (Germany, Santa Clara, Ohio State). Pressure response (74) — limited clutch sample in high-stakes games.',
+inj:[{z:'Knee',r:14,c:'#1A5C3A'},{z:'Ankle',r:12,c:'#1A5C3A'},{z:'Lower back',r:10,c:'#2E6DA4'},{z:'Shoulder',r:6,c:'#2E6DA4'}],
+iji:'<strong>Clean injury profile across 4 seasons.</strong> No significant history. 7\'0" frame does carry baseline knee monitoring requirement — standard for post players entering NBA context.',
+fit:[{l:'Screen-and-pop',v:72},{l:'Rim protection',v:84},{l:'P&R (roll man)',v:82},{l:'Post presence',v:88},{l:'Perimeter spacing',v:66},{l:'Academic eligibility',v:95}],
+fiti:'Reliable rim-running and post presence. <strong>Perimeter spacing (66) is the development gap</strong> — if his 3pt shot develops at Ohio State, this becomes a different player.',
+tags:['Alba Berlin','LOK Bernau Pro B','2× All-WCC','Germany U18','Santa Clara pipeline','Verified'],
+ins:'Retrospective: <strong>model scored him 71/100 in 2021</strong> from Pro B Germany. Development rate confirmed — led WCC in FG% at 55.4%, transferred to Ohio State, draft eligible 2026.'},
+
+// ── 3 JORDAN THIBODEAU (fictional) ───────────────────────────────────────────
+{id:3,initials:'JT',name:'Jordan Thibodeau',flag:'🇫🇷',origin:'France',school:'Pro B Cholet',pos:'SG',yr:'U22',score:79,tier:'high',status:'available',real:false,
+stats:{ppg:11.4,rpg:3.8,apg:2.1,spg:0.9,bpg:0.4,fg:'38.9%',fg3:'28.1%',ft:'78.3%',mp:'26.4',tov:1.4,usg:'18.1%'},
+comp:[{code:'PRB',name:'Pro B France (Cholet)',seasons:'2023–25',stats:'11.4 / 3.8 / 2.1',level:'Professional D2'},{code:'NF1',name:'Nationale 1 (Nancy)',seasons:'2022–23',stats:'18.2 / 5.1 / 2.4',level:'Semi-Pro'},{code:'FBA',name:'FIBA U18 European Championship',seasons:'2021',stats:'13.1 / 4.2 / 1.8',level:'Intl Youth'}],
+bio:'Nancy native, basketball family. Moved to Cholet at 19. Shot mechanics rated A- by French federation scouts. Considered best French SG prospect outside INSEP. Strong personal views on his game — asset or friction point depending on staff chemistry.',
+bdown:[{l:'Athletic trajectory',v:88,c:'#1A2E45'},{l:'Skill development',v:75,c:'#2E6DA4'},{l:'Basketball IQ',v:71,c:'#7A4B0A'},{l:'Psych. profile',v:83,c:'#2E6DA4'},{l:'System fit',v:74,c:'#2E6DA4'}],
+scenarios:{high:{score:83,label:'High scenario',color:'var(--navy)',cond:'Motion offense · Catch-and-shoot · Ankle rehab complete'},base:{score:79,label:'Base scenario',color:'var(--text2)',cond:'Rotation SG · Standard development'},low:{score:66,label:'Low scenario',color:'var(--red)',cond:'Ankle recurrence · Limited minutes · Cultural friction'}},
+traj:{high:[48,56,63,69,74,78,81,83],base:[48,54,59,65,69,73,77,79],low:[48,47,49,53,57,60,63,66]},
+levers:[{type:'up',icon:'↑',head:'Catch-and-shoot in motion offense',desc:'FG% (38.9%) reflects contested Pro B volume. Open catch-and-shoot projects 43–45%. Shot mechanics rated A- by model.',delta:'+6 pts',pos:true},{type:'up',icon:'↑',head:'Ankle stability protocol as offer condition',desc:'Grade 2 sprain Dec 2023. Formal protocol drops recurrence risk from 32% to ~12%.',delta:'+4 pts',pos:true},{type:'risk',icon:'⚠',head:'Ankle recurrence (32%)',desc:'Highest injury flag in current watchlist. 6–8 week absence resets trajectory by ~8 points.',delta:'−8 pts',pos:false},{type:'risk',icon:'⚠',head:'Coachability friction (79)',desc:'Without early expectation-setting, friction risk spikes in year 1.',delta:'−4 pts',pos:false},{type:'neutral',icon:'→',head:'Recruitment window: 45 days',desc:'Pro B season ends May. French players typically commit before July.',delta:'Window: 45d',pos:null}],
+psych:{grit:84,coach:79,pressure:71,aware:74,motiv:88,resil:80},
+psi:'Strong motivation (88) and grit (84). <strong>Coachability (79) average</strong> — strong personal views on role. Pressure response (71) is the main NCAA transition flag.',
+inj:[{z:'Ankle (right)',r:32,c:'#8B2020'},{z:'Knee (right)',r:19,c:'#BA7517'},{z:'Hip flexor',r:14,c:'#1A5C3A'},{z:'Shoulder',r:8,c:'#2E6DA4'}],
+iji:'<strong>Elevated ankle risk (32%)</strong> — Grade 2 sprain December 2023. 35% recurrence without intervention. Recommend stability protocol as formal offer condition.',
+fit:[{l:'Catch-and-shoot',v:88},{l:'Off-ball movement',v:82},{l:'P&R (off-ball)',v:79},{l:'Defensive intensity',v:68},{l:'Transition spotting',v:85},{l:'Academic eligibility',v:88}],
+fiti:'Excellent catch-and-shoot fit. <strong>Shot mechanics A- by model.</strong> Current FG% reflects system, not ceiling. Defensive intensity (68) is WCC risk.',
+tags:['Pro B France','Shot mechanics A-','High ceiling','FIBA U18'],
+ins:'<strong>Athletic profile 88 — rare at 22 for European SG.</strong> Current FG% reflects system constraints. Projects +12 pts over 2 seasons in right program.'},
+
+// ── 4 MARCUS ADEWALE (fictional) ─────────────────────────────────────────────
+{id:4,initials:'MA',name:'Marcus Adewale',flag:'🇳🇬',origin:'Nigeria',school:'Siena College',pos:'SF',yr:'Sophomore',score:87,tier:'elite',status:'portal',real:false,
+stats:{ppg:16.2,rpg:7.1,apg:2.4,spg:1.3,bpg:0.9,fg:'47.1%',fg3:'33.2%',ft:'72.4%',mp:'31.2',tov:2.1,usg:'24.3%'},
+comp:[{code:'A10',name:'Atlantic 10 Conference',seasons:'2023–25',stats:'16.2 / 7.1 / 2.4',level:'NCAA D1'},{code:'NBL',name:'D-League Nigeria (NBL)',seasons:'2022–23',stats:'18.4 / 8.3 / 1.8',level:'Professional'},{code:'FBA',name:'FIBA AfroBasket U18',seasons:'2022',stats:'14.1 / 6.8 / 1.4',level:'Intl Youth'}],
+bio:'Born in Lagos, moved to the US at 16. Discovered at an AAU tournament in Newark. Late entry into structured basketball — mechanics still developing, but athleticism and motor are elite. First in his family to attend college.',
+bdown:[{l:'Athletic trajectory',v:91,c:'#1A2E45'},{l:'Skill development',v:84,c:'#1A2E45'},{l:'Basketball IQ',v:79,c:'#2E6DA4'},{l:'Psych. profile',v:88,c:'#1A2E45'},{l:'System fit',v:82,c:'#2E6DA4'}],
+scenarios:{high:{score:94,label:'High scenario',color:'var(--navy)',cond:'Pace-and-space · 28+ min · Shot coach'},base:{score:87,label:'Base scenario',color:'var(--text2)',cond:'Standard rotation · Moderate system fit'},low:{score:78,label:'Low scenario',color:'var(--red)',cond:'ISO-heavy system · Limited minutes · Hamstring'}},
+traj:{high:[54,63,72,79,85,89,92,94],base:[54,61,67,73,79,83,86,87],low:[54,57,61,65,69,72,75,78]},
+levers:[{type:'up',icon:'↑',head:'Pace-and-space system',desc:'3PT% projects 38–40% in open catch-and-shoot. System at Siena (ISO-heavy) suppresses current 33.2%.',delta:'+7 pts',pos:true},{type:'up',icon:'↑',head:'Dedicated shot mechanics coaching',desc:'Release point slightly low. Focused offseason closes this gap within 8 months based on comps.',delta:'+4 pts',pos:true},{type:'risk',icon:'⚠',head:'Hamstring recurrence (28%)',desc:'14.2 explosive runs/game — top 10% load. Preventive protocol required.',delta:'−6 pts',pos:false},{type:'risk',icon:'⚠',head:'Academic eligibility monitoring',desc:'Transfer portal window confirmed. NCAA clearance routine but must track — delays cost the window.',delta:'−2 pts',pos:false},{type:'neutral',icon:'→',head:'Recruitment window: 14 days',desc:'3 programs have requested tape. First to move has significant advantage.',delta:'Window: 14d',pos:null}],
+psych:{grit:88,coach:91,pressure:76,aware:82,motiv:94,resil:85},
+psi:'Top 8% on motivation and coachability. Grit (88) backed by documented adversity. <strong>Main flag: pressure response (76)</strong> — potential regression in high-stakes moments early in NCAA career.',
+inj:[{z:'Hamstring',r:28,c:'#BA7517'},{z:'Ankle (left)',r:18,c:'#1A5C3A'},{z:'Lower back',r:12,c:'#1A5C3A'},{z:'Knee (ACL)',r:8,c:'#2E6DA4'}],
+iji:'Low overall profile. Hamstring flag from <strong>high sprint volume</strong> (top 90th pct). Preventive conditioning before preseason recommended.',
+fit:[{l:'Pace & space',v:84},{l:'Pick-and-roll',v:88},{l:'Transition offense',v:92},{l:'Half-court (SF)',v:76},{l:'Defensive scheme',v:81},{l:'Academic eligibility',v:95}],
+fiti:'Exceptional in transition (92). <strong>Half-court SF role is the development gap.</strong> Transition upside should be leveraged immediately.',
+tags:['Late bloomer','High motor','FIBA background','Portal eligible','Nigeria NBL'],
+ins:'Athletic metrics top 4% of sophomore SFs nationally. <strong>Low 3PT% is system-related, not ability.</strong> Projects 38–40% from 3 in open system within 18 months.'},
+
+// ── 5 RAYAN MOUSSA (fictional) ────────────────────────────────────────────────
+{id:5,initials:'RM',name:'Rayan Moussa',flag:'🇩🇿',origin:'Algeria',school:'ANGT Paris',pos:'SF',yr:'U18',score:71,tier:'mid',status:'watch',real:false,
+stats:{ppg:18.1,rpg:6.2,apg:3.1,spg:1.6,bpg:0.8,fg:'44.6%',fg3:'31.0%',ft:'68.2%',mp:'29.0',tov:2.8,usg:'27.1%'},
+comp:[{code:'NGT',name:'ANGT Paris (Nike Tournament)',seasons:'2024–25',stats:'18.1 / 6.2 / 3.1',level:'Youth Elite'},{code:'DZA',name:'Algeria U18 National Team',seasons:'2024',stats:'16.4 / 7.1 / 2.8',level:'Intl Youth'},{code:'AFB',name:'FIBA AfroBasket U16',seasons:'2023',stats:'19.2 / 8.4 / 2.6',level:'Intl Youth'}],
+bio:'Born in Oran, Algeria, now based in Paris. Discovered by Envergure scout in 2022. Dual nationality Algeria/France. INSEP candidate who chose the international route. Physical tools considered generational at U18 level.',
+bdown:[{l:'Athletic trajectory',v:86,c:'#1A2E45'},{l:'Skill development',v:68,c:'#7A4B0A'},{l:'Basketball IQ',v:70,c:'#7A4B0A'},{l:'Psych. profile',v:74,c:'#2E6DA4'},{l:'System fit',v:66,c:'#7A4B0A'}],
+scenarios:{high:{score:82,label:'High scenario',color:'var(--navy)',cond:'1-year dev environment · Structured coaching · 20+ min'},base:{score:71,label:'Base scenario',color:'var(--text2)',cond:'Direct NCAA entry · Gradual integration'},low:{score:58,label:'Low scenario',color:'var(--red)',cond:'Direct NCAA unprepared · Overuse · High expectations'}},
+traj:{high:[40,47,55,62,68,73,78,82],base:[40,46,51,57,62,66,69,71],low:[40,44,46,48,51,53,55,58]},
+levers:[{type:'up',icon:'↑',head:'1-year structured development env',desc:'Comps with similar profiles who spent a year in prep before NCAA showed +11 pts avg trajectory improvement.',delta:'+11 pts',pos:true},{type:'up',icon:'↑',head:'IQ development programme',desc:'IQ (70) is most developable at this age. Targeted film study closes 8–10 points within 18 months.',delta:'+6 pts',pos:true},{type:'risk',icon:'⚠',head:'Direct NCAA entry (not recommended)',desc:'High-motor / low-IQ profiles entering directly show 60% probability of negative trajectory deviation in year 1.',delta:'−13 pts',pos:false},{type:'risk',icon:'⚠',head:'NCAA EC eligibility review',desc:'French baccalaureate requires NCAA EC review. Timeline: 6–10 weeks. Delay costs the window.',delta:'−5 pts',pos:false},{type:'neutral',icon:'→',head:'Optimal window: 2025–26 cycle',desc:'Not a now play. Build the relationship today. Formal offer after development confirmation.',delta:'Window: 2025–26',pos:null}],
+psych:{grit:72,coach:68,pressure:65,aware:70,motiv:86,resil:74},
+psi:'High motivation (86) with <strong>below-average coachability (68)</strong> — classic high-ceiling friction profile. Pressure response (65) is the main direct-NCAA flag.',
+inj:[{z:'Ankle (left)',r:14,c:'#1A5C3A'},{z:'Knee',r:10,c:'#2E6DA4'},{z:'Hip flexor',r:8,c:'#2E6DA4'},{z:'Shoulder',r:6,c:'#2E6DA4'}],
+iji:'<strong>Clean injury profile at U18 level.</strong> Main risk is overuse in transition to adult volume. Load management recommended in year 1.',
+fit:[{l:'Transition offense',v:88},{l:'Pace & space',v:78},{l:'P&R (off-ball)',v:71},{l:'Half-court role',v:58},{l:'Defensive scheme',v:62},{l:'Academic eligibility',v:72}],
+fiti:'<strong>Projection play — high ceiling, not ready today.</strong> Transition fit (88) maps to his explosive profile. Half-court and defensive scheme need 12–18 months.',
+tags:['ANGT Paris','Algeria U18','Physical tools','Envergure scouted','Long-term'],
+ins:'Physical tools exceptional for U18 level. <strong>Score updated +4 this week</strong> after 24pts/8reb at ANGT Paris. High ceiling, requires development runway.'}
+];
+
+let ac=null,cp=null,ct=0;
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+function showView(n){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('active'));
+  document.getElementById('view-'+n).classList.add('active');
+  const m={scouting:0,watchlist:1};
+  if(m[n]!==undefined)document.querySelectorAll('.ni')[m[n]].classList.add('active');
+  window.scrollTo(0,0);
+}
+function showPlayer(id){
+  cp=P[id];ct=0;
+  document.getElementById('dp-name').textContent=cp.name;
+  const wb=document.getElementById('wbtn');
+  wb.textContent='+ Watchlist';wb.className='btn bgh';
+  rh();rt();st(0);
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-player').classList.add('active');
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('active'));
+  window.scrollTo(0,0);
+}
+function rh(){
+  const p=cp;
+  const sm={portal:'<span class="ptag active">● In Portal</span>',available:'<span class="ptag clear">✓ Available</span>',watch:'<span class="ptag watch">◉ Watch</span>',gleague:'<span class="ptag gleague">G-League / NBA</span>',transferred:'<span class="ptag gleague">Transferred</span>'};
+  const tc2={elite:'var(--navy)',high:'var(--green)',mid:'var(--amber)'};
+  const retroHtml = p.retro ? `<div class="retro-banner" style="margin-bottom:14px"><span class="retro-icon">Retrospective</span><div class="retro-text">${p.retroText}</div></div>` : '';
+  document.getElementById('ph').innerHTML=`${retroHtml}<div class="card" style="margin-bottom:16px"><div class="dh"><div class="dav${p.real?' real':''}">${p.initials}</div><div style="flex:1;min-width:0"><div class="dname">${p.name}${p.real?' <span style="font-family:\'IBM Plex Mono\',monospace;font-size:10px;color:var(--navy);background:var(--navy-dim);border:1px solid rgba(26,46,69,.15);padding:2px 6px;border-radius:3px;vertical-align:middle">▸ verified</span>':''}</div><div class="dmeta"><span class="mpill">${p.flag} ${p.origin}</span><span class="mpill">${p.school}</span><span class="mpill">${p.pos} · ${p.yr}</span>${sm[p.status]}</div><div class="trow2">${p.tags.map(t=>`<span class="tag${t==='Verified'?' verified':''}">${t}</span>`).join('')}</div><p style="font-size:12px;color:var(--text3);margin-top:10px;line-height:1.65;max-width:560px">${p.bio}</p></div><div class="sbig"><div class="snum" style="color:${tc2[p.tier]}">${p.score}</div><div class="slb">${p.retro?'Score M24 (actual)':'Upside Score'}</div><div style="margin-top:8px"><span class="sbadge ${p.tier}"><span class="sdot"></span>${p.tier.toUpperCase()}</span></div></div></div></div>`;
+}
+function rt(){document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===ct));}
+function barColor(v){return v>80?'#1A2E45':v>65?'#2E6DA4':'#BA7517';}
+function fitColor(v){return v>=85?'#1A2E45':v>=70?'#2E6DA4':'#BA7517';}
+
+function st(idx){
+  ct=idx;rt();
+  const p=cp;
+  if(ac){ac.destroy();ac=null;}
+  const t=document.getElementById('tc');
+
+  if(idx===0){
+    t.innerHTML=`<div class="g4" style="margin-bottom:16px"><div class="ms"><div class="msl">PPG</div><div class="msv">${p.stats.ppg}</div></div><div class="ms"><div class="msl">RPG</div><div class="msv">${p.stats.rpg}</div></div><div class="ms"><div class="msl">APG</div><div class="msv">${p.stats.apg}</div></div><div class="ms"><div class="msl">FG%</div><div class="msv">${p.stats.fg}</div></div></div><div class="g2"><div class="card"><div class="ctitle">Score breakdown</div>${p.bdown.map(b=>`<div class="br"><div class="bl">${b.l}</div><div class="bt"><div class="bf" style="width:${b.v}%;background:${b.c}"></div></div><div class="bv">${b.v}</div></div>`).join('')}<div class="ins default" style="margin-top:13px">${p.ins}</div></div><div class="card"><div class="ctitle">Competition history <span style="font-weight:400;color:var(--text3)">PPG / RPG / APG</span></div>${p.comp.map(c=>`<div class="cr"><div class="cl">${c.code}</div><div><div class="cn">${c.name}</div><div class="cs">${c.seasons} · ${c.level}</div></div><div class="cst">${c.stats}</div></div>`).join('')}<div class="ins info" style="margin-top:12px"><strong>Context:</strong> Stats normalized with league difficulty coefficient (FIBA, ACB, A10, Pro B, WCC, LEB…) before Upside scoring.</div></div></div>`;
+  }
+  else if(idx===1){
+    const sc=p.scenarios;
+    const w=p.levers.find(l=>l.pos===null);
+    t.innerHTML=`<div class="scen-cards"><div class="scen-card high"><div class="scen-lbl" style="color:var(--navy)">↑ High scenario</div><div class="scen-score" style="color:var(--navy)">${sc.high.score}</div><div class="scen-sub">${sc.high.cond}</div></div><div class="scen-card base"><div class="scen-lbl" style="color:var(--text3)">→ Base scenario${p.retro?' (confirmed)':''}</div><div class="scen-score" style="color:var(--text)">${sc.base.score}</div><div class="scen-sub">${sc.base.cond}</div></div><div class="scen-card low"><div class="scen-lbl" style="color:var(--red)">↓ Low scenario</div><div class="scen-score" style="color:var(--red)">${sc.low.score}</div><div class="scen-sub">${sc.low.cond}</div></div></div><div class="g2"><div class="card"><div class="ctitle">24-month trajectory — 3 conditional scenarios</div><div class="scen-legend"><div class="scen-item"><div style="width:18px;height:2px;background:var(--navy)"></div><span>High</span></div><div class="scen-item"><div style="width:18px;height:1.5px;border-top:1.5px dashed var(--text3)"></div><span>Base</span></div><div class="scen-item"><div style="width:18px;height:1px;background:rgba(139,32,32,.6)"></div><span>Low</span></div></div><div class="cw"><canvas id="tc1"></canvas></div><p style="font-size:11px;color:var(--text3);margin-top:9px;line-height:1.6">Each scenario is a distinct conditional path. High/low show what <em>specifically</em> drives or blocks development${p.retro?' — base scenario confirmed by real career outcome.':'.'}</p>${w?`<div class="ins warn" style="margin-top:10px"><strong>Window:</strong> ${w.head} — ${w.delta}. ${w.desc}</div>`:''}</div><div class="card"><div class="lever-section"><div class="lever-title" style="color:var(--navy)">Growth levers</div>${p.levers.filter(l=>l.pos===true).map(l=>`<div class="lever-card up"><div class="lever-icon" style="color:var(--navy)">${l.icon}</div><div style="flex:1"><div class="lever-head">${l.head}</div><div class="lever-desc">${l.desc}</div></div><div class="lever-delta pos">${l.delta}</div></div>`).join('')}</div><div class="lever-section"><div class="lever-title" style="color:var(--red)">Risk flags</div>${p.levers.filter(l=>l.pos===false).map(l=>`<div class="lever-card risk"><div class="lever-icon" style="color:var(--red)">${l.icon}</div><div style="flex:1"><div class="lever-head">${l.head}</div><div class="lever-desc">${l.desc}</div></div><div class="lever-delta neg">${l.delta}</div></div>`).join('')}</div></div></div>`;
+    setTimeout(()=>{
+      const x=document.getElementById('tc1');if(!x)return;
+      ac=new Chart(x,{type:'line',data:{labels:['Now','M3','M6','M9','M12','M15','M18','M24'],datasets:[
+        {data:p.traj.high,borderColor:'#1A2E45',backgroundColor:'rgba(26,46,69,0.04)',borderWidth:2,pointBackgroundColor:'#1A2E45',pointRadius:3,fill:true,tension:0.4},
+        {data:p.traj.base,borderColor:'#888880',backgroundColor:'transparent',borderWidth:1.5,borderDash:[5,4],pointBackgroundColor:'#888880',pointRadius:2,fill:false,tension:0.4},
+        {data:p.traj.low,borderColor:'rgba(139,32,32,0.6)',backgroundColor:'rgba(139,32,32,0.02)',borderWidth:1.5,pointBackgroundColor:'rgba(139,32,32,0.6)',pointRadius:2,fill:true,tension:0.4}
+      ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#8A8A84',font:{size:10,family:'IBM Plex Mono'}}},y:{min:30,max:100,grid:{color:'rgba(0,0,0,0.04)'},ticks:{color:'#8A8A84',font:{size:10,family:'IBM Plex Mono'}}}}}});
+    },40);
+  }
+  else if(idx===2){
+    const s=p.stats;
+    t.innerHTML=`<div class="g4" style="margin-bottom:16px"><div class="ms"><div class="msl">PPG</div><div class="msv">${s.ppg}</div></div><div class="ms"><div class="msl">RPG</div><div class="msv">${s.rpg}</div></div><div class="ms"><div class="msl">APG</div><div class="msv">${s.apg}</div></div><div class="ms"><div class="msl">SPG</div><div class="msv">${s.spg}</div></div><div class="ms"><div class="msl">BPG</div><div class="msv">${s.bpg}</div></div><div class="ms"><div class="msl">FG%</div><div class="msv">${s.fg}</div></div><div class="ms"><div class="msl">3P%</div><div class="msv">${s.fg3}</div></div><div class="ms"><div class="msl">FT%</div><div class="msv">${s.ft}</div></div></div><div class="g2"><div class="card"><div class="ctitle">Advanced metrics</div><div class="br"><div class="bl">Minutes / game</div><div class="bt"><div class="bf" style="width:${Math.round(parseFloat(s.mp)/40*100)}%;background:var(--navy)"></div></div><div class="bv">${s.mp}</div></div><div class="br"><div class="bl">Usage rate</div><div class="bt"><div class="bf" style="width:${parseFloat(s.usg)}%;background:var(--navy-mid)"></div></div><div class="bv">${s.usg}</div></div><div class="br"><div class="bl">Turnovers / game</div><div class="bt"><div class="bf" style="width:${Math.round(s.tov/5*100)}%;background:var(--amber)"></div></div><div class="bv">${s.tov}</div></div></div><div class="card"><div class="ctitle">Competition history <span style="font-weight:400;color:var(--text3)">PPG / RPG / APG</span></div>${p.comp.map(c=>`<div class="cr"><div class="cl">${c.code}</div><div><div class="cn">${c.name}</div><div class="cs">${c.seasons} · ${c.level}</div></div><div class="cst">${c.stats}</div></div>`).join('')}</div></div>`;
+  }
+  else if(idx===3){
+    const ps=p.psych;
+    const pcomp=Math.round((ps.grit+ps.coach+ps.pressure+ps.aware+ps.motiv+ps.resil)/6);
+    t.innerHTML=`<div class="g2"><div class="card"><div class="ctitle">Psychological dimensions <span style="background:var(--navy-dim);color:var(--navy);padding:2px 7px;border-radius:3px;font-size:9px">Grit Scale · CSAI-2 · ACSI-28</span></div><div class="br"><div class="bl">Grit & perseverance</div><div class="bt"><div class="bf" style="width:${ps.grit}%;background:${barColor(ps.grit)}"></div></div><div class="bv">${ps.grit}</div></div><div class="br"><div class="bl">Coachability</div><div class="bt"><div class="bf" style="width:${ps.coach}%;background:${barColor(ps.coach)}"></div></div><div class="bv">${ps.coach}</div></div><div class="br"><div class="bl">Pressure response</div><div class="bt"><div class="bf" style="width:${ps.pressure}%;background:${barColor(ps.pressure)}"></div></div><div class="bv">${ps.pressure}</div></div><div class="br"><div class="bl">Self-awareness</div><div class="bt"><div class="bf" style="width:${ps.aware}%;background:${barColor(ps.aware)}"></div></div><div class="bv">${ps.aware}</div></div><div class="br"><div class="bl">Motivation</div><div class="bt"><div class="bf" style="width:${ps.motiv}%;background:${barColor(ps.motiv)}"></div></div><div class="bv">${ps.motiv}</div></div><div class="br"><div class="bl">Resilience</div><div class="bt"><div class="bf" style="width:${ps.resil}%;background:${barColor(ps.resil)}"></div></div><div class="bv">${ps.resil}</div></div></div><div class="card"><div class="ctitle">Model interpretation</div><div class="ins default" style="margin-bottom:11px">${p.psi}</div><div class="ins info"><strong>Methodology:</strong> V1 — inférence comportementale sur game film public (réactions post-turnover, langage corporel, fin de match serré). V2 intègre des évaluations directes Grit Scale + ACSI-28 via design partner programmes.</div><div style="margin-top:16px"><div class="ctitle">Psych composite</div><div class="pcomp-num" style="color:var(--navy)">${pcomp}<span style="font-size:14px;font-weight:400;color:var(--text3);font-family:'IBM Plex Mono',monospace"> / 100</span></div></div></div></div>`;
+  }
+  else if(idx===4){
+    const avgR=Math.round(p.inj.reduce((s,i)=>s+i.r,0)/p.inj.length);
+    t.innerHTML=`<div class="g2"><div class="card"><div class="ctitle">Injury risk by zone</div>${p.inj.map(inj=>`<div class="iz"><div class="ib2" style="background:${inj.c}"></div><div style="flex:1;font-size:12.5px">${inj.z}</div><div class="ibar"><div class="ibg"><div class="ibf" style="width:${inj.r*2}%;background:${inj.c}"></div></div></div><div class="irisk" style="color:${inj.c}">${inj.r}%</div></div>`).join('')}<div style="margin-top:13px;padding-top:11px;border-top:1px solid var(--border);display:flex;gap:14px;font-family:'IBM Plex Mono',monospace;font-size:10px"><span style="color:var(--green)">● &lt;20 Low</span><span style="color:var(--amber)">● 20–35 Moderate</span><span style="color:var(--red)">● &gt;35 High</span></div></div><div class="card"><div class="ctitle">Risk assessment</div><div class="${p.inj[0].r>30?'ins alert':'ins default'}" style="margin-bottom:11px">${p.iji}</div><div class="ins info"><strong>Methodology:</strong> Modelled from game film biomechanics, positional load patterns, historical injury data, and reported history. Not a medical diagnosis.</div><div style="margin-top:16px"><div class="ctitle">Avg risk index</div><div class="pcomp-num" style="color:${avgR>25?'var(--amber)':'var(--green)'}">${avgR}%<span style="font-size:13px;font-weight:400;color:var(--text3);font-family:'IBM Plex Mono',monospace"> avg</span></div></div></div></div>`;
+  }
+  else if(idx===5){
+    const avgF=Math.round(p.fit.reduce((s,f)=>s+f.v,0)/p.fit.length);
+    t.innerHTML=`<div class="g2"><div class="card"><div class="ctitle">System fit — agent view</div><p style="font-size:11.5px;color:var(--text3);margin-bottom:13px;line-height:1.6">Scores calibrated on a generic pace-and-space / P&R system. Programme-specific system fit (calibrated on internal staff data) is available to verified programme accounts only.</p>${p.fit.map(f=>`<div class="fr2"><div class="fl">${f.l}</div><div class="ft2"><div class="ff" style="width:${f.v}%;background:${fitColor(f.v)}"></div></div><div class="fv">${f.v}</div></div>`).join('')}</div><div class="card"><div class="ctitle">Fit analysis</div><div class="ins default" style="margin-bottom:11px">${p.fiti}</div><div class="ins warn"><strong>Agent note:</strong> System fit scores visible here reflect a generic WCC / pace-heavy baseline. For exact fit calculation against a specific programme's system (pace, P&R frequency, zone/man split), programme accounts receive a calibrated version. This data asymmetry is by design.</div><div style="margin-top:16px"><div class="ctitle">Overall fit index</div><div class="pcomp-num" style="color:var(--navy)">${avgF}<span style="font-size:13px;font-weight:400;color:var(--text3);font-family:'IBM Plex Mono',monospace"> / 100</span></div></div></div></div>`;
+  }
+}
+function addWatch(){
+  const b=document.getElementById('wbtn');
+  b.textContent='✓ On Watchlist';
+  b.style.background='var(--navy-dim)';
+  b.style.color='var(--navy)';
+  b.style.borderColor='rgba(26,46,69,.2)';
+}
+</script>
+</body>
+</html>
